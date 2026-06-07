@@ -1,0 +1,40 @@
+name: angular-nest-template
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: apps/frontend/Dockerfile
+    depends_on:
+      - api
+    ports:
+      - '8080:80'
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: template
+      POSTGRES_PASSWORD: template
+      POSTGRES_USER: template
+    ports:
+      - '5432:5432'
+    volumes:
+      - template-postgres:/var/lib/postgresql/data
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/backend/Dockerfile
+    depends_on:
+      - postgres
+    environment:
+      CORS_ORIGIN: http://localhost:4200,http://localhost:8080
+      DATABASE_URL: postgresql://template:template@postgres:5432/template
+      JWT_SECRET: template-local-development-secret-change-me
+      PORT: 3000
+      TRUST_PROXY: 'false'
+    ports:
+      - '3000:3000'
+
+volumes:
+  template-postgres:

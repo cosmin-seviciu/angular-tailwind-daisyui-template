@@ -2,12 +2,18 @@
 
 # Compiled output
 /dist
+**/dist
 /tmp
 /out-tsc
+**/out-tsc
 /bazel-out
+*.tsbuildinfo
+**/*.tsbuildinfo
 
 # Node
 /node_modules
+**/node_modules
+apps/backend/src/generated
 npm-debug.log
 yarn-error.log
 
@@ -31,6 +37,10 @@ yarn-error.log
 
 # Miscellaneous
 /.angular/cache
+.env
+.env.*
+!.env.example
+!.env.production.example
 .sass-cache/
 /connect.lock
 /coverage

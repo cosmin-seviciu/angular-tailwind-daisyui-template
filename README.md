@@ -1,104 +1,137 @@
-# Angular Tailwind DaisyUI Template
+# Angular Nest Tailwind Template
 
-Angular 21 template with Tailwind CSS v4, daisyUI themes, ESLint, Prettier, and Husky.
+Fullstack starter template with Angular 22, Tailwind CSS v4, daisyUI, NestJS, Prisma,
+Postgres, Docker, ESLint, Prettier, and Husky.
 
 ## Quick Start
 
 ```bash
+corepack enable
 pnpm install
-pnpm start
+docker compose up -d postgres
+pnpm fe:start
 ```
 
 Open `http://localhost:4200/`.
 
+Requires Node `>=24.15.0`.
+
+Backend health check:
+
+```bash
+pnpm be:start:dev
+```
+
+Open `http://localhost:3000/health`.
+
+Full Docker stack:
+
+```bash
+docker compose up -d
+```
+
+Open `http://localhost:8080/`.
+
 ## Scripts
 
-- Dev server: `pnpm start`
-- Build: `pnpm build`
-- Watch build: `pnpm watch`
-- Unit tests: `pnpm test`
-- Lint: `pnpm lint`
-- Format: `pnpm format`
-- Format check: `pnpm format:check`
-- Check (lint + format): `pnpm check`
-- Check + build: `pnpm check:build`
+- `pnpm fe:start` - Angular dev server
+- `pnpm fe:build` - Angular production build
+- `pnpm fe:test` - Angular unit tests
+- `pnpm fe:lint` - Angular ESLint
+- `pnpm be:start:dev` - NestJS dev server
+- `pnpm be:build` - Prisma generate + NestJS build
+- `pnpm db:generate` - Generate Prisma client
+- `pnpm db:migrate:dev` - Create/apply local Prisma migrations
+- `pnpm db:migrate:deploy` - Apply migrations in deploy environments
+- `pnpm build` - Frontend and backend builds
+- `pnpm check` - Lint + Prettier check
+- `pnpm check:build` - Check + full build
 
-## Project Structure
+## Structure
 
-```
-src/
-  app/
-    features/            # Route-level features
-      home/
-        domain/
+```text
+apps/
+  frontend/
+    src/
+      app/
+        features/
+        components/
+        directives/
+        pipes/
         services/
-    components/          # Reusable UI components
-    directives/
-    pipes/
-    services/            # App-wide services
-    app.html             # App shell
-    app.routes.ts        # Routes
-  styles.css             # Tailwind + daisyUI themes
+      styles.css
+    public/
+    Dockerfile
+    nginx.conf
+  backend/
+    src/
+      config/
+      database/
+      app.module.ts
+      health.controller.ts
+      main.ts
+    prisma/
+    Dockerfile
+docker-compose.yml
+docker-compose.prod.yml
+Caddyfile
 ```
+
+## Frontend
+
+- Angular 22 standalone components
+- Tailwind CSS v4 + daisyUI via `apps/frontend/src/styles.css`
+- Theme switch updates `data-theme` on `<html>`
+- daisyUI notes live in `daisy-doc.md`
+- Path aliases:
+  - `@app/*`
+  - `@features/*`
+  - `@components/*`
+  - `@directives/*`
+  - `@pipes/*`
+  - `@services/*`
 
 Feature rule: each feature folder includes `services/` and `domain/` with `index.ts` barrels.
 
-## Aliases
+## Backend
 
-Use path aliases instead of relative imports:
+- NestJS 11
+- Prisma 7 with Postgres
+- `GET /health`
+- Basic CORS, security headers, `trust proxy`, and production env validation
+- Prisma schema starts at `apps/backend/prisma/schema.prisma`
 
-- `@app/*`
-- `@features/*`
-- `@components/*`
-- `@directives/*`
-- `@pipes/*`
-- `@services/*`
+## Docker
 
-Configured in `tsconfig.json`.
+Local stack:
 
-## Styling & Themes
+```bash
+docker compose up -d
+docker compose ps
+docker compose logs api --tail=100
+docker compose down
+```
 
-- Tailwind CSS v4 + daisyUI via `src/styles.css`.
-- Theme tokens live in `src/styles.css` under `@plugin "daisyui/theme"`.
-- Theme switch updates `data-theme` on `<html>`.
-- daisyUI notes: `daisy-doc.md`.
+Production stack:
 
-## Linting & Formatting
+```bash
+cp .env.production.example .env.production
+docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build
+```
 
-- ESLint configured in `eslint.config.js` with `@angular-eslint`.
-- `any` is forbidden; explicit module boundary return types are required.
-- Prettier settings in `package.json` (print width 100, single quotes).
+Production uses Caddy for HTTPS, Nginx for the Angular app and `/api` proxy, a NestJS API
+container that runs Prisma migrations before startup, and Postgres with health checks.
 
 ## Pre-commit
 
 Husky + lint-staged:
 
-- Runs `eslint --fix` on staged `src/**/*.{ts,html}`
+- Runs `eslint --fix` on staged `apps/frontend/src/**/*.{ts,html}`
 - Runs `prettier --write` on common file types
-
-## Where to Start
-
-- App shell: `src/app/app.html`
-- Home route: `src/app/features/home/`
-- New routes: add a feature under `src/app/features/` and register in `src/app/app.routes.ts`
-- Reusable UI: `src/app/components/`
-
-## Tests
-
-Run a single spec file:
-
-```bash
-ng test --include src/app/**/your-file.spec.ts
-```
-
-Run tests by name:
-
-```bash
-ng test --testNamePattern "My test name"
-```
 
 ## Notes
 
-- Package manager: pnpm (`packageManager` in `package.json`).
-- Strict TypeScript is enabled in `tsconfig.json`.
-- For LLM/agent usage: run `pnpm check` periodically for meaningful changes; use `pnpm check:build` when changes affect build behavior or require extra validation.
+- Package manager: pnpm (`packageManager` in `package.json`)
+- Strict TypeScript is enabled
+- Run `pnpm check` for meaningful changes
+- Run `pnpm check:build` when build behavior changes

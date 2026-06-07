@@ -1,0 +1,143 @@
+name: angular-nest-template-prod
+
+x-default-logging: &default-logging
+  driver: json-file
+  options:
+    max-file: ${LOG_MAX_FILE:-3}
+    max-size: ${LOG_MAX_SIZE:-10m}
+
+x-api-environment: &api-environment
+  NODE_ENV: production
+  PORT: 3000
+  CORS_ORIGIN: ${CORS_ORIGIN:?Set CORS_ORIGIN}
+  DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL}
+  JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
+  TRUST_PROXY: '${TRUST_PROXY:-loopback, linklocal, uniquelocal}'
+
+services:
+  caddy:
+    image: caddy:2.11.2-alpine
+    depends_on:
+      web:
+        condition: service_healthy
+    environment:
+      ACME_EMAIL: ${ACME_EMAIL:?Set ACME_EMAIL}
+      SITE_ADDRESS: ${SITE_ADDRESS:?Set SITE_ADDRESS}
+    healthcheck:
+      test: ['CMD', 'caddy', 'validate', '--config', '/etc/caddy/Caddyfile']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    init: true
+    logging: *default-logging
+    networks:
+      - public
+    ports:
+      - '${CADDY_HTTP_PORT:-80}:80'
+      - '${CADDY_HTTPS_PORT:-443}:443'
+    read_only: true
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 30s
+    tmpfs:
+      - /tmp
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - template-caddy-config:/config
+      - template-caddy-data:/data
+
+  web:
+    image: ${WEB_IMAGE:-template-web:prod}
+    build:
+      context: .
+      dockerfile: apps/frontend/Dockerfile
+    depends_on:
+      api:
+        condition: service_healthy
+    expose:
+      - '80'
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -q --spider http://127.0.0.1/healthz || exit 1']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    init: true
+    logging: *default-logging
+    networks:
+      - public
+      - backend
+    read_only: true
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 30s
+    tmpfs:
+      - /tmp
+      - /var/cache/nginx
+      - /var/run
+
+  api:
+    image: ${API_IMAGE:-template-api:prod}
+    build:
+      context: .
+      dockerfile: apps/backend/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment: *api-environment
+    expose:
+      - '3000'
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'node -e "fetch(''http://127.0.0.1:3000/health'').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"',
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    init: true
+    logging: *default-logging
+    networks:
+      - backend
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 30s
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-template}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      POSTGRES_USER: ${POSTGRES_USER:-template}
+    expose:
+      - '5432'
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    logging: *default-logging
+    networks:
+      - backend
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 60s
+    volumes:
+      - template-postgres:/var/lib/postgresql/data
+
+networks:
+  backend:
+  public:
+
+volumes:
+  template-caddy-config:
+  template-caddy-data:
+  template-postgres:

@@ -13,17 +13,18 @@
     "skipLibCheck": true,
     "isolatedModules": true,
     "experimentalDecorators": true,
+    "ignoreDeprecations": "6.0",
     "importHelpers": true,
     "target": "ES2022",
     "module": "preserve",
     "baseUrl": ".",
     "paths": {
-      "@app/*": ["src/app/*"],
-      "@components/*": ["src/app/components/*"],
-      "@directives/*": ["src/app/directives/*"],
-      "@features/*": ["src/app/features/*"],
-      "@pipes/*": ["src/app/pipes/*"],
-      "@services/*": ["src/app/services/*"]
+      "@app/*": ["apps/frontend/src/app/*"],
+      "@components/*": ["apps/frontend/src/app/components/*"],
+      "@directives/*": ["apps/frontend/src/app/directives/*"],
+      "@features/*": ["apps/frontend/src/app/features/*"],
+      "@pipes/*": ["apps/frontend/src/app/pipes/*"],
+      "@services/*": ["apps/frontend/src/app/services/*"]
     }
   },
   "angularCompilerOptions": {

@@ -3,201 +3,113 @@
 Purpose
 
 - This file guides agentic coding tools working in this repo.
-- Keep changes aligned with existing Angular + Tailwind + daisyUI setup.
+- Keep changes aligned with the Angular + Tailwind + daisyUI frontend and NestJS + Prisma backend.
 
 Repository Overview
 
-- Framework: Angular 21 (standalone components enabled by default).
-- Styling: Tailwind CSS v4 + daisyUI (PostCSS plugin).
-- Package manager: pnpm (see package.json).
-- TypeScript: strict mode enabled (tsconfig.json).
+- Package manager: pnpm workspaces.
+- Frontend: Angular 22 standalone components, Tailwind CSS v4, daisyUI.
+- Backend: NestJS 11, Prisma 7, Postgres.
+- TypeScript: strict mode enabled.
 
 Commands
 
 - Install: `pnpm install`
-- Dev server: `pnpm start` (runs `ng serve`)
-- Build: `pnpm build` (runs `ng build`)
-- Watch build: `pnpm watch` (runs `ng build --watch --configuration development`)
-- Unit tests: `pnpm test` (runs `ng test` with Angular build unit-test)
-- Lint: `pnpm lint` (runs `ng lint`)
+- Frontend dev server: `pnpm fe:start`
+- Backend dev server: `pnpm be:start:dev`
+- Full local Docker stack: `docker compose up -d`
+- Frontend build: `pnpm fe:build`
+- Backend build: `pnpm be:build`
+- Full build: `pnpm build`
+- Frontend unit tests: `pnpm fe:test`
+- Backend tests: `pnpm be:test`
+- Lint frontend: `pnpm fe:lint`
 - Format: `pnpm format`
 - Format check: `pnpm format:check`
-- Check (lint + format): `pnpm check`
+- Check: `pnpm check`
 - Check + build: `pnpm check:build`
 
-Single Test Runs
+File Structure
 
-- Run a single spec file (Angular unit-test builder):
-  - `ng test --include src/app/**/your-file.spec.ts`
-- Run tests with a name pattern (Vitest under the hood):
-  - `ng test --testNamePattern "My test name"`
-- Debug a single file quickly:
-  - `ng test --include src/app/app.component.spec.ts`
+- Frontend source root: `apps/frontend/src/`
+- Frontend app root: `apps/frontend/src/app/`
+- Frontend features: `apps/frontend/src/app/features/`
+- Frontend services: `apps/frontend/src/app/services/`
+- Frontend components: `apps/frontend/src/app/components/`
+- Frontend pipes: `apps/frontend/src/app/pipes/`
+- Frontend directives: `apps/frontend/src/app/directives/`
+- Global styles: `apps/frontend/src/styles.css`
+- Backend source root: `apps/backend/src/`
+- Prisma schema: `apps/backend/prisma/schema.prisma`
+- Docker entrypoints: `apps/frontend/Dockerfile`, `apps/backend/Dockerfile`
 
-Linting
+Frontend Conventions
 
-- ESLint is configured via `@angular-eslint` and `eslint.config.js`.
-- Run `pnpm lint` for full linting.
-
-Formatting
-
-- Prettier config is embedded in package.json.
-- Print width: 100; single quotes; HTML uses Angular parser.
-- Prefer running formatting on changed files only if asked.
-- Pre-commit uses lint-staged with Prettier on staged files.
-
-File Structure Conventions
-
-- Source root: `src/`
-- App root: `src/app/`
-- Features: `src/app/features/`
-- Services: `src/app/services/`
-- Components: `src/app/components/`
-- Pipes: `src/app/pipes/`
-- Directives: `src/app/directives/`
-- Barrel exports: `src/app/index.ts` and per-folder `index.ts`
-- Global styles: `src/styles.css`
-- App shell template: `src/app/app.html`
-
-Component and Domain Structure (Required)
-
-- Before adding new UI, check if a reusable component already exists in `src/app/components/`.
-- Any native/"dumb" reusable UI component must live in `src/app/components/`.
-- Use path aliases for importing app-local modules (`@app/*`, `@components/*`, `@directives/*`, `@pipes/*`, `@services/*`).
-- Feature aliases: `@features/*`.
-- Feature areas live under `src/app/features/`.
-- Each feature includes `services/` and `domain/` folders with `index.ts` barrels (even if empty).
+- Prefer standalone components; use `imports` on `@Component` when needed.
+- Use `inject()` inside classes, not constructor injection.
+- Use signals for component/service state when appropriate.
+- Always use separate template files. Do not inline templates.
+- Use Angular control flow syntax: `@if`, `@for`, `@switch`.
+- Keep templates declarative; move logic into component methods.
+- Use path aliases:
+  - `@app/*`
+  - `@components/*`
+  - `@directives/*`
+  - `@features/*`
+  - `@pipes/*`
+  - `@services/*`
+- Before adding reusable UI, check `apps/frontend/src/app/components/`.
+- Each feature folder includes `services/` and `domain/` folders with `index.ts` barrels.
 
 Styling Guidelines
 
 - Use Tailwind utility classes for layout and styling.
 - daisyUI is the primary UI component library.
-- Prefer daisyUI utility/component classes first (buttons, cards, borders, radius, colors) to keep theming consistent.
-- Use daisyUI radius tokens (`rounded-box`, `rounded-field`, `rounded-selector`) instead of fixed Tailwind radius values.
-- Avoid fractional font sizes; use Tailwind text sizes (e.g. `text-xs`, `text-sm`) instead of `text-[11px]`.
-- Prefer Android-friendly sizing (touch targets >= 44-48px).
-- Theming is managed via Tailwind CSS + daisyUI in `src/styles.css`.
-- Use `dark:` variants when needed; respect light/dark theme toggles.
-- DaisyUI reference docs live in `daisy-doc.md`; read it when choosing classes or CSS variables.
+- Prefer daisyUI component classes and radius tokens.
+- Avoid introducing a second theming system.
+- Theme service lives at `apps/frontend/src/app/services/theme.service.ts`.
+- daisyUI notes live in `daisy-doc.md`.
 
-Angular Conventions
+Backend Conventions
 
-- Prefer standalone components; use `imports` array on @Component when needed.
-- Inject services via `inject()` inside classes, not constructor injection.
-- Use signals for reactive state when appropriate.
-- Template bindings should be simple and readable.
-- Use Angular 20+ APIs and patterns only.
-- Use standalone components for all UI; no NgModules.
-- Always use separate template files (`.component.html`). Never inline templates.
-- Prefer signals for component/service state:
-  - `signal()` for state
-  - `computed()` for derived state
-  - `effect()` for side effects
-- Do not use RxJS for state management.
-- Keep constructors light; use `inject()` where possible.
-- Favor `readonly` for signals, constants, and injected services.
+- Keep modules small and explicit.
+- Use `ConfigModule.forRoot({ isGlobal: true })` for env access.
+- Use `PrismaService` from `apps/backend/src/database/`.
+- Keep production-only env validation in `apps/backend/src/config/production-environment.ts`.
+- Keep HTTP/CORS/security header helpers in `apps/backend/src/config/http-security.ts`.
+- Do not add product-specific auth, storage, billing, or seed logic to the template.
 
 TypeScript Conventions
 
 - Strict mode is on; avoid `any`.
 - Prefer explicit return types for public methods.
-- Use union types for constrained values (e.g., theme names).
+- Use union types for constrained values.
+- Favor `readonly` for signals, constants, and injected services.
 - Do not disable TypeScript checks unless required.
 
-Imports
+Testing
 
-- Group imports by source:
-  - Angular core/common first
-  - Router and other Angular packages
-  - Third-party packages
-  - Local relative imports last
-- Keep imports sorted alphabetically within each group when practical.
-- Prefer path aliases for app-level imports:
-  - `@app/*`, `@components/*`, `@directives/*`, `@pipes/*`, `@services/*`
-
-Naming Conventions
-
-- Components: `PascalCase` class names, kebab-case selectors.
-- Services: `PascalCase` with `Service` suffix.
-- Files: kebab-case (Angular CLI default).
-- Signals: noun-based names; boolean signals prefixed with `is`/`has`.
-
-Error Handling
-
-- Favor early returns and narrow error handling.
-- Use user-friendly messages in UI; avoid `console.log` in production code.
-- For async operations, handle errors via `catchError` (RxJS) or try/catch (async).
-
-Testing Guidelines
-
-- Place specs alongside source files as `*.spec.ts`.
+- Frontend specs live beside source files as `*.spec.ts`.
+- Backend specs live beside source files as `*.spec.ts`.
 - Keep tests focused and deterministic.
-- Avoid heavy integration tests unless required.
 
-HTML Templates
+Docker
 
-- Keep templates small and readable.
-- Avoid inline styles; use Tailwind utilities.
-- Use daisyUI components for consistent UI elements.
-- Always use Angular’s new control flow syntax:
-  - `@if`, `@for`, `@switch`
-  - Do not use `*ngIf`, `*ngFor`, `*ngSwitch`
-- Use `track` in `@for` loops for performance.
-- Keep templates declarative; move logic into component class methods.
-
-Routing
-
-- Routes are defined in `src/app/app.routes.ts`.
-- Keep routes flat unless nesting is required.
-
-State/Theme Management
-
-- Theme service at `src/app/services/theme.service.ts`.
-- Theme changes should update `data-theme` on the document root.
-- Default theme is "winter" unless specified otherwise.
-
-PostCSS/Tailwind Setup
-
-- PostCSS config: `.postcssrc.json` with `@tailwindcss/postcss`.
-- Global Tailwind import: `@import "tailwindcss";` in `src/styles.css`.
-- daisyUI plugin: `@plugin "daisyui";` in `src/styles.css`.
-
-Known Tooling Notes
-
-- The repo previously used npm; pnpm is now set in package.json.
-- If Angular CLI prompts about package manager, use pnpm.
+- `docker-compose.yml` is for local development.
+- `docker-compose.prod.yml` is a production-ready baseline with Caddy, Nginx, API, and Postgres.
+- Frontend Nginx proxies `/api` to the `api` service.
+- Backend container runs Prisma migrations before startup.
 
 What To Avoid
 
-- Do not add new global CSS files without a clear reason.
-- Do not introduce a second theming system.
-- Do not commit `package-lock.json` (use `pnpm-lock.yaml`).
-- Avoid changing build settings unless requested.
-
-When Updating Dependencies
-
-- Use `pnpm add` / `pnpm add -D`.
-- Keep versions aligned with Angular major versions.
-- Regenerate lockfile with pnpm.
-
-Docs and Rules
-
-- No Cursor rules detected (`.cursor/rules/` or `.cursorrules`).
-- No GitHub Copilot instructions detected (`.github/copilot-instructions.md`).
-- daisyUI notes: `daisy-doc.md`.
+- Do not commit `package-lock.json`; use `pnpm-lock.yaml`.
+- Do not add frontend code outside `apps/frontend/src`.
+- Do not add backend source outside `apps/backend/src`.
+- Do not introduce project-specific branding or domain logic into the template.
+- Do not add deploy scripts tied to a specific VPS or product name.
 
 Checklist For Changes
 
-- Build passes: `pnpm build`.
-- Tests pass when relevant: `pnpm test` or targeted `ng test --include`.
-- Formatting matches Prettier defaults.
-- Tailwind/daisyUI classes are used consistently.
-- Pre-commit hook uses Husky + lint-staged; keep hooks passing.
-- Run `pnpm check` for substantial changes; use `pnpm check:build` when build validation is needed.
-
-Notes For Agents
-
-- Prefer small, focused changes.
-- Read existing files before editing.
-- Keep templates concise and visually consistent.
-- Important for LLMs: run `pnpm check` periodically for meaningful changes; use `pnpm check:build` when changes affect build behavior or require extra validation.
+- Run `pnpm check` for substantial changes.
+- Run `pnpm check:build` when build or Docker-related behavior changes.
+- Keep README and this file in sync when structure or commands change.
